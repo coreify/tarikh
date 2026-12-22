@@ -99,7 +99,7 @@ describe("README contract", () => {
       /https:\/\/img\.shields\.io\/npm\/l\/@coreify\/tarikh/
     );
     expect(readme).toMatch(
-      /\[!\[license\]\(https:\/\/img\.shields\.io\/npm\/l\/@coreify\/tarikh\)\]\(https:\/\/github\.com\/coreify\/tarikh\/blob\/.+\/package\/LICENSE\)/
+      /\[!\[license\]\(https:\/\/img\.shields\.io\/npm\/l\/@coreify\/tarikh\)\]\(https:\/\/github\.com\/coreify\/tarikh\/blob\/main\/LICENSE\)/
     );
   });
 
@@ -188,7 +188,7 @@ describe("README contract", () => {
     expect(readme).toContain("setDefaults()");
     expect(readme).toContain("getDefaults()");
     expect(readme).toContain("parseDateDetailed()");
-    expect(readme).toContain('strict: true');
+    expect(readme).toContain("strict: true");
     expect(readme).toContain('baseDate: "2026-03-31T12:00:00Z"');
     expect(readme).toContain('style: "short"');
     expect(readme).toContain("BanglaCalendarResult<TLocale>");

@@ -1,47 +1,17 @@
-import { readFileSync, writeFileSync } from "node:fs";
 import { defineConfig } from "tsup";
 
-const sharedConfig = {
-  format: [...(["esm", "cjs"] as const)],
+export default defineConfig({
+  entry: {
+    index: "src/index.ts",
+    react: "src/react/index.tsx"
+  },
+  format: ["esm", "cjs"],
   dts: true,
   sourcemap: false,
-  splitting: false,
+  splitting: true,
   target: "es2020",
   treeshake: true,
-  minify: "terser" as const,
-  external: ["react"]
-};
-
-function preserveUseClientDirective(): void {
-  for (const file of ["dist/react.js", "dist/react.cjs"]) {
-    const content = readFileSync(file, "utf8");
-    const trimmed = content.trimStart();
-    if (
-      trimmed.startsWith('"use client"') ||
-      trimmed.startsWith("'use client'")
-    ) {
-      continue;
-    }
-    writeFileSync(file, `"use client";\n${content}`);
-  }
-}
-
-export default defineConfig([
-  {
-    ...sharedConfig,
-    entry: {
-      index: "src/index.ts"
-    },
-    clean: true
-  },
-  {
-    ...sharedConfig,
-    entry: {
-      react: "src/react/index.tsx"
-    },
-    clean: false,
-    async onSuccess() {
-      preserveUseClientDirective();
-    }
-  }
-]);
+  minify: "terser",
+  external: ["react"],
+  clean: true
+});

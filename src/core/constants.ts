@@ -155,7 +155,7 @@ export const BANGLA_CALENDAR_MONTHS_EN = [
 ] as const;
 
 export const BANGLA_CALENDAR_MONTH_DAYS = [
-  31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 30, 30
+  31, 31, 31, 31, 31, 31, 30, 30, 30, 30, 29, 30
 ] as const;
 
 export const BOISHAKH_START_MONTH = 3;

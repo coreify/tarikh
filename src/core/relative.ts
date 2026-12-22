@@ -3,6 +3,7 @@ import type {
   RelativeTimeOptions,
   RelativeTimeThresholdOptions
 } from "../types";
+import { localDayNumber, shiftMonths } from "./civil";
 import { RELATIVE_TIME_BN, RELATIVE_TIME_EN } from "./constants";
 import { toBanglaDigits } from "./digits";
 import { getDefaults } from "./defaults";
@@ -18,6 +19,7 @@ const YEAR = 365 * DAY;
 
 interface TimeUnit {
   threshold: number;
+  size: number;
   singular: "second" | "minute" | "hour" | "day" | "week" | "month" | "year";
   plural:
     | "seconds"
@@ -79,68 +81,37 @@ const DEFAULT_THRESHOLDS: Required<RelativeTimeThresholdOptions> = {
   year: YEAR
 };
 
-function monthDays(year: number, monthIndex: number): number {
-  return new Date(year, monthIndex + 1, 0).getDate();
+const THRESHOLD_LABELS = [
+  "justNow",
+  "minute",
+  "hour",
+  "day",
+  "week",
+  "month",
+  "year"
+] as const;
+
+function calendarMonthNumber(date: Date): number {
+  return date.getFullYear() * 12 + date.getMonth();
 }
 
-function shiftMonths(date: Date, months: number): Date {
-  const year = date.getFullYear();
-  const month = date.getMonth() + months;
-  const targetYear = year + Math.floor(month / 12);
-  const targetMonth = ((month % 12) + 12) % 12;
-  const targetDay = Math.min(
-    date.getDate(),
-    monthDays(targetYear, targetMonth)
-  );
-
-  return new Date(
-    targetYear,
-    targetMonth,
-    targetDay,
-    date.getHours(),
-    date.getMinutes(),
-    date.getSeconds(),
-    date.getMilliseconds()
-  );
+function elapsedMonths(later: Date, earlier: Date): number {
+  const months = calendarMonthNumber(later) - calendarMonthNumber(earlier);
+  return shiftMonths(earlier, months) > later ? months - 1 : months;
 }
 
-function shiftYears(date: Date, years: number): Date {
-  const targetYear = date.getFullYear() + years;
-  const targetMonth = date.getMonth();
-  const targetDay = Math.min(
-    date.getDate(),
-    monthDays(targetYear, targetMonth)
-  );
-
-  return new Date(
-    targetYear,
-    targetMonth,
-    targetDay,
-    date.getHours(),
-    date.getMinutes(),
-    date.getSeconds(),
-    date.getMilliseconds()
-  );
-}
-
-function calendarYearsDiff(later: Date, earlier: Date): number {
-  let years = later.getFullYear() - earlier.getFullYear();
-  const anchor = shiftYears(earlier, years);
-  if (anchor > later) {
-    years -= 1;
+function isAdjacent(
+  unit: "day" | "month" | "year",
+  later: Date,
+  earlier: Date
+): boolean {
+  if (unit === "day") {
+    return localDayNumber(later) - localDayNumber(earlier) === 1;
   }
-  return years;
-}
-
-function calendarMonthsDiff(later: Date, earlier: Date): number {
-  let months =
-    (later.getFullYear() - earlier.getFullYear()) * 12 +
-    (later.getMonth() - earlier.getMonth());
-  const anchor = shiftMonths(earlier, months);
-  if (anchor > later) {
-    months -= 1;
+  if (unit === "month") {
+    return calendarMonthNumber(later) - calendarMonthNumber(earlier) === 1;
   }
-  return months;
+  return later.getFullYear() - earlier.getFullYear() === 1;
 }
 
 function assertFiniteThreshold(
@@ -157,28 +128,17 @@ function assertFiniteThreshold(
 function resolveThresholds(
   input?: RelativeTimeThresholdOptions
 ): Required<RelativeTimeThresholdOptions> {
-  const thresholds = {
-    ...DEFAULT_THRESHOLDS,
-    ...input
-  };
+  if (input === undefined) return DEFAULT_THRESHOLDS;
 
-  assertFiniteThreshold(thresholds.justNow, "justNow");
-  assertFiniteThreshold(thresholds.minute, "minute");
-  assertFiniteThreshold(thresholds.hour, "hour");
-  assertFiniteThreshold(thresholds.day, "day");
-  assertFiniteThreshold(thresholds.week, "week");
-  assertFiniteThreshold(thresholds.month, "month");
-  assertFiniteThreshold(thresholds.year, "year");
+  const thresholds = { ...DEFAULT_THRESHOLDS };
+  for (const label of THRESHOLD_LABELS) {
+    const value = input[label];
+    if (value === undefined) continue;
+    assertFiniteThreshold(value, label);
+    thresholds[label] = value;
+  }
 
-  const ordered: number[] = [
-    thresholds.justNow,
-    thresholds.minute,
-    thresholds.hour,
-    thresholds.day,
-    thresholds.week,
-    thresholds.month,
-    thresholds.year
-  ];
+  const ordered = THRESHOLD_LABELS.map((label) => thresholds[label]);
 
   for (let index = 1; index < ordered.length; index += 1) {
     if (ordered[index]! < ordered[index - 1]!) {
@@ -189,14 +149,6 @@ function resolveThresholds(
   }
 
   return thresholds;
-}
-
-function sameCalendarDay(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
 }
 
 function resolveLabels(locale: "en-BD" | "bn-BD", style: "long" | "short") {
@@ -234,7 +186,7 @@ function naturalRelative(
   unit: "day" | "week" | "month" | "year",
   isPast: boolean,
   locale: "en-BD" | "bn-BD"
-): string | null {
+): string {
   if (locale === "bn-BD") {
     if (unit === "day") return isPast ? "গতকাল" : "আগামীকাল";
     if (unit === "week") return isPast ? "গত সপ্তাহে" : "আগামী সপ্তাহে";
@@ -276,15 +228,19 @@ export function fromNow(
     return labels.justNow;
   }
 
-  if (numeric === "auto" && sameCalendarDay(date, baseDate)) {
+  if (numeric === "auto" && localDayNumber(date) === localDayNumber(baseDate)) {
     return todayWord(locale);
   }
 
-  const years = calendarYearsDiff(later, earlier);
+  const months = elapsedMonths(later, earlier);
+  const years = Math.floor(months / 12);
   if (years >= 1 && absDiff >= thresholds.year) {
-    if (numeric === "auto" && years === 1) {
-      const natural = naturalRelative("year", isPast, locale);
-      if (natural !== null) return natural;
+    if (
+      numeric === "auto" &&
+      years === 1 &&
+      isAdjacent("year", later, earlier)
+    ) {
+      return naturalRelative("year", isPast, locale);
     }
     return relativeValue(
       years,
@@ -296,11 +252,13 @@ export function fromNow(
     );
   }
 
-  const months = calendarMonthsDiff(later, earlier);
   if (months >= 1 && absDiff >= thresholds.month) {
-    if (numeric === "auto" && months === 1) {
-      const natural = naturalRelative("month", isPast, locale);
-      if (natural !== null) return natural;
+    if (
+      numeric === "auto" &&
+      months === 1 &&
+      isAdjacent("month", later, earlier)
+    ) {
+      return naturalRelative("month", isPast, locale);
     }
     return relativeValue(
       months,
@@ -313,33 +271,47 @@ export function fromNow(
   }
 
   const units: TimeUnit[] = [
-    { threshold: thresholds.week, singular: "week", plural: "weeks" },
-    { threshold: thresholds.day, singular: "day", plural: "days" },
-    { threshold: thresholds.hour, singular: "hour", plural: "hours" },
-    { threshold: thresholds.minute, singular: "minute", plural: "minutes" },
-    { threshold: SECOND, singular: "second", plural: "seconds" }
+    {
+      threshold: thresholds.week,
+      size: WEEK,
+      singular: "week",
+      plural: "weeks"
+    },
+    { threshold: thresholds.day, size: DAY, singular: "day", plural: "days" },
+    {
+      threshold: thresholds.hour,
+      size: HOUR,
+      singular: "hour",
+      plural: "hours"
+    },
+    {
+      threshold: thresholds.minute,
+      size: MINUTE,
+      singular: "minute",
+      plural: "minutes"
+    },
+    { threshold: SECOND, size: SECOND, singular: "second", plural: "seconds" }
   ];
 
-  for (const unit of units) {
-    if (absDiff >= unit.threshold) {
-      const count = Math.floor(absDiff / unit.threshold);
-      if (numeric === "auto" && count === 1) {
-        if (unit.singular === "day" || unit.singular === "week") {
-          const natural = naturalRelative(unit.singular, isPast, locale);
-          if (natural !== null) return natural;
-        }
-      }
+  const unit = units.find((entry) => absDiff >= entry.threshold);
+  if (unit === undefined) return labels.justNow;
 
-      return relativeValue(
-        count,
-        labels[unit.singular],
-        labels[unit.plural],
-        isPast,
-        locale,
-        style
-      );
+  const count = Math.max(1, Math.floor(absDiff / unit.size));
+  if (numeric === "auto" && count === 1) {
+    if (unit.singular === "week") {
+      return naturalRelative("week", isPast, locale);
+    }
+    if (unit.singular === "day" && isAdjacent("day", later, earlier)) {
+      return naturalRelative("day", isPast, locale);
     }
   }
 
-  return labels.justNow;
+  return relativeValue(
+    count,
+    labels[unit.singular],
+    labels[unit.plural],
+    isPast,
+    locale,
+    style
+  );
 }

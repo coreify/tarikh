@@ -50,14 +50,14 @@ describe("toBanglaCalendar", () => {
   it("handles leap year correctly", () => {
     const result = toBanglaCalendar("2024-03-14");
     expect(result.month).toBe("Falgun");
-    expect(result.day).toBe(31);
+    expect(result.day).toBe(30);
     expect(result.year).toBe(1430);
   });
 
-  it("handles non-leap year Falgun (30 days)", () => {
+  it("handles non-leap year Falgun (29 days)", () => {
     const result = toBanglaCalendar("2026-03-14");
     expect(result.month).toBe("Falgun");
-    expect(result.day).toBe(30);
+    expect(result.day).toBe(29);
     expect(result.year).toBe(1432);
   });
 
@@ -107,7 +107,7 @@ describe("fromBanglaCalendar", () => {
   });
 
   it("handles leap year Falgun reverse conversion", () => {
-    const date = fromBanglaCalendar(31, 11, 1430);
+    const date = fromBanglaCalendar(30, 11, 1430);
     expect(date.getFullYear()).toBe(2024);
     expect(date.getMonth()).toBe(2); // March
     expect(date.getDate()).toBe(14);

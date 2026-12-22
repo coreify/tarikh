@@ -1,6 +1,6 @@
 {
   "name": "@coreify/tarikh",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A modern Bangladesh-first date toolkit for formatting, Bangla calendar, Hijri calendar, and localization in JavaScript, TypeScript, and React apps.",
   "type": "module",
   "sideEffects": false,
@@ -9,20 +9,31 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./react": {
-      "types": "./dist/react.d.ts",
-      "import": "./dist/react.js",
-      "require": "./dist/react.cjs"
+      "import": {
+        "types": "./dist/react.d.ts",
+        "default": "./dist/react.js"
+      },
+      "require": {
+        "types": "./dist/react.d.cts",
+        "default": "./dist/react.cjs"
+      }
     },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
@@ -35,9 +46,10 @@
     "lint": "eslint .",
     "ci": "npm run lint && npm run typecheck && npm test",
     "test": "npm run build && vitest run",
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --exclude tests/dist.test.ts",
     "test:watch": "vitest",
-    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
+    "prepack": "npm run build"
   },
   "license": "MIT",
   "author": "Coreify",
@@ -49,7 +61,6 @@
   "bugs": {
     "url": "https://github.com/coreify/tarikh/issues"
   },
-  "prepack": "npm run build",
   "publishConfig": {
     "access": "public"
   },

@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/@coreify/tarikh)](https://www.npmjs.com/package/@coreify/tarikh)
 [![downloads](https://img.shields.io/npm/dm/@coreify/tarikh)](https://www.npmjs.com/package/@coreify/tarikh)
-[![license](https://img.shields.io/npm/l/@coreify/tarikh)](https://github.com/coreify/tarikh/blob/main/package/LICENSE)
+[![license](https://img.shields.io/npm/l/@coreify/tarikh)](https://github.com/coreify/tarikh/blob/main/LICENSE)
 
 > The first JavaScript date library with Bangla and Hijri calendar support.
 > Built for Bangla dates, Bengali calendar conversion, and culturally correct formatting.
@@ -117,10 +117,6 @@ const structuredBangla = toBanglaCalendar("2026-03-31", {
 });
 // → BanglaCalendarResult<"en-BD" | "bn-BD">
 
-const locale: "en-BD" | "bn-BD" = Math.random() > 0.5 ? "en-BD" : "bn-BD";
-const structuredBangla = toBanglaCalendar("2026-03-31", { locale });
-// → TypeScript infers BanglaCalendarResult<"en-BD" | "bn-BD">
-
 format("2026-03-31", { mode: "bangla" });
 // → "17th Chaitra 1432"
 
@@ -128,35 +124,28 @@ format("2026-03-31", { mode: "bangla", locale: "bn-BD" });
 // → "১৭ই চৈত্র ১৪৩২ বঙ্গাব্দ"
 
 format("2026-04-14", { mode: "bangla", locale: "bn-BD" });
-// → "১লা বৈশাখ ১৪৩৩"
+// → "১লা বৈশাখ ১৪৩৩ বঙ্গাব্দ"
 
 toHijriCalendar("2026-03-31");
-// → { day: 11, month: "Shawwal", monthIndex: 10, year: 1447 }
+// → { day: 12, month: "Shawwal", monthIndex: 10, year: 1447 }
 
 toHijriCalendar("2026-03-31", { locale: "bn-BD" });
-// → { day: "১১", month: "শাওয়াল", monthIndex: 10, year: "১৪৪৭" }
+// → { day: "১২", month: "শাওয়াল", monthIndex: 10, year: "১৪৪৭" }
 
 const structuredHijri = toHijriCalendar("2026-03-31", {
   locale: dynamicLocale
 });
 // → HijriCalendarResult<"en-BD" | "bn-BD">
 
-const structuredHijri = toHijriCalendar("2026-03-31", { locale });
-// → TypeScript infers HijriCalendarResult<"en-BD" | "bn-BD">
-
 toHijriCalendar("2026-03-31", { timeZone: "UTC" });
-// → { day: 11, month: "Shawwal", monthIndex: 10, year: 1447 }
+// → { day: 12, month: "Shawwal", monthIndex: 10, year: 1447 }
 
 format("2026-03-31", { mode: "hijri" });
 // → "12th Shawwal 1447 AH"
 
-format("2026-03-31", { mode: "hijri", timeZone: "UTC" });
+format("2026-03-30T18:00:00Z", { mode: "hijri", timeZone: "UTC" });
 // → "11th Shawwal 1447 AH"
-
-| Timezone support | Details |
-| ---------------- | ------- |
-| `timeZone` | Accepts `Asia/Dhaka` and `UTC` |
-| Supported list | Exported as `HIJRI_TIME_ZONES` |
+// The same instant is already 31 March in Dhaka: "12th Shawwal 1447 AH"
 
 format("2026-03-31", { mode: "hijri", locale: "bn-BD" });
 // → "১২ই শাওয়াল ১৪৪৭ হিজরি"
@@ -200,7 +189,7 @@ parseDateDetailed("31 Mar 26", { strict: true });
 ```ts
 // Show today's Bangla date in your app header
 format("2026-03-31", { mode: "bangla", locale: "bn-BD" });
-// → "১৭ চৈত্র ১৪৩২ বঙ্গাব্দ"
+// → "১৭ই চৈত্র ১৪৩২ বঙ্গাব্দ"
 ```
 
 ## Features
@@ -280,15 +269,16 @@ format(new Date(2026, 2, 31, 15, 4), { pattern: "[Today at] h:mm a" });
 
 ## 🇧🇩 Bangla Calendar (Core Feature)
 
-| Bangla calendar      | Behavior                                                       |
-| -------------------- | -------------------------------------------------------------- |
-| `toBanglaCalendar()` | Returns a structured object                                    |
-| Default output       | English digits + Latin month names (`en-BD`)                   |
-| `bn-BD` output       | Bangla day forms like `১লা`, `২রা`, `৩রা`, `৪ঠা`, `৫ই`, `১৯শে` |
-| Spoken mode          | Returns `পহেলা`, `দোসরা`, `তেসরা`, `চৌঠা`                      |
-| `variant: "pohela"`  | Keeps the standard `পহেলা` spelling                            |
-| `variant: "poyla"`   | Uses `পয়লা` for day 1                                         |
-| `monthIndex`         | Stays numeric in both cases                                    |
+| Bangla calendar      | Behavior                                                        |
+| -------------------- | --------------------------------------------------------------- |
+| `toBanglaCalendar()` | Returns a structured object                                     |
+| Default output       | English digits + Latin month names (`en-BD`)                    |
+| `bn-BD` output       | Bangla day forms like `১লা`, `২রা`, `৩রা`, `৪ঠা`, `৫ই`, `১৯শে`  |
+| Spoken mode          | Returns `পহেলা`, `দোসরা`, `তেসরা`, `চৌঠা`                       |
+| `variant: "pohela"`  | Keeps the standard `পহেলা` spelling                             |
+| `variant: "poyla"`   | Uses `পয়লা` for day 1                                          |
+| `monthIndex`         | Stays numeric in both cases                                     |
+| Calendar rules       | Bangladesh's revised calendar from 1426, the earlier one before |
 
 ```ts
 import {
@@ -325,7 +315,7 @@ format("2026-04-14", {
 
 // Show today's Bangla date in your app header
 format("2026-03-31", { mode: "bangla", locale: "bn-BD" });
-// → "১৭ চৈত্র ১৪৩২ বঙ্গাব্দ" (example; depends on the current date)
+// → "১৭ই চৈত্র ১৪৩২ বঙ্গাব্দ"
 
 formatBanglaCalendarDay(21);
 // → "২১শে"
@@ -351,7 +341,7 @@ formatBanglaCalendarDay(1, { format: "spoken", variant: "pohela" });
 | `hijriSystem` override | Accepts `"islamic-umalqura"` and `"islamic-civil"` |
 | Default output         | English month/day/year with `AH`                   |
 | `bn-BD` output         | Bangla digits and the `হিজরি` suffix               |
-| `UTC` override         | Exposes the alternative canonical Hijri result     |
+| Date-only strings      | Mean that calendar day, whatever the time zone     |
 
 ```ts
 import { HIJRI_TIME_ZONES, format, toHijriCalendar } from "@coreify/tarikh";
@@ -359,13 +349,13 @@ import { HIJRI_TIME_ZONES, format, toHijriCalendar } from "@coreify/tarikh";
 const [defaultHijriZone, alternateHijriZone] = HIJRI_TIME_ZONES;
 
 toHijriCalendar("2026-03-31");
-// → { day: 11, month: "Shawwal", monthIndex: 10, year: 1447 }
+// → { day: 12, month: "Shawwal", monthIndex: 10, year: 1447 }
 
 toHijriCalendar("2026-03-31", { locale: "bn-BD" });
-// → { day: "১১", month: "শাওয়াল", monthIndex: 10, year: "১৪৪৭" }
+// → { day: "১২", month: "শাওয়াল", monthIndex: 10, year: "১৪৪৭" }
 
 toHijriCalendar("2026-03-31", { timeZone: "UTC" });
-// → { day: 11, month: "Shawwal", monthIndex: 10, year: 1447 }
+// → { day: 12, month: "Shawwal", monthIndex: 10, year: 1447 }
 
 toHijriCalendar("2026-03-31", { hijriSystem: "islamic-civil" });
 // → Civil Hijri output backed by Intl
@@ -375,8 +365,9 @@ toHijriCalendar("2026-03-31", { hijriSystem: "islamic-civil" });
 format("2026-03-31", { mode: "hijri" });
 // → "12th Shawwal 1447 AH"
 
-format("2026-03-31", { mode: "hijri", timeZone: "UTC" });
+format("2026-03-30T18:00:00Z", { mode: "hijri", timeZone: "UTC" });
 // → "11th Shawwal 1447 AH"
+// The same instant is already 31 March in Dhaka: "12th Shawwal 1447 AH"
 
 format("2026-03-31", { mode: "hijri", locale: "bn-BD" });
 // → "১২ই শাওয়াল ১৪৪৭ হিজরি"
@@ -626,17 +617,19 @@ npm install @coreify/tarikh react
 | Bangla digits in dates          | Partial | Yes             |
 | Hybrid formatting (mixed en/bn) | No      | Yes             |
 | Bangla calendar date parsing    | No      | Yes             |
-| Relative time in Bangla         | No      | Yes             |
+| Relative time in Bangla         | Partial | Yes             |
 | SSR-safe React components       | N/A     | Yes             |
 
 ## Common Pitfalls
 
-| Pitfall                        | What to watch for                                                                                           |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Hijri mismatch                 | Tarikh uses `Intl` and defaults to `islamic-umalqura`; local moon-sighting calendars may differ             |
-| Time zone expectations         | Hijri conversion changes with `timeZone`, so `Asia/Dhaka` and `UTC` can return different days               |
-| `short` vs `long` month output | Standard mode defaults to short English month names but long Bangla month names unless you override `month` |
-| Strict parsing                 | `strict: true` rejects loose helpers like two-digit years and legacy Bangla month aliases                   |
+| Pitfall                        | What to watch for                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Hijri mismatch                 | Tarikh uses `Intl` and defaults to `islamic-umalqura`; local moon-sighting calendars may differ              |
+| Time zone expectations         | For timestamps and `Date` objects, Hijri conversion follows `timeZone`, so `Asia/Dhaka` and `UTC` can differ |
+| Shared defaults on servers     | `setDefaults()` applies to the whole process. Call it once at startup and pass `locale` per request instead  |
+| Relative time and hydration    | Pass a fixed `baseDate` to `Tarikh.Relative` when rendering on a server, so server and browser text match    |
+| `short` vs `long` month output | Standard mode defaults to short English month names but long Bangla month names unless you override `month`  |
+| Strict parsing                 | `strict: true` rejects loose helpers like two-digit years and legacy Bangla month aliases                    |
 
 ## TypeScript
 
