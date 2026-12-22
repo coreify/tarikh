@@ -9,6 +9,7 @@ screenshots/
 *.png
 *.jpg
 *.jpeg
+!.github/images/*.png
 
 # Temporary folders
 tmp/
