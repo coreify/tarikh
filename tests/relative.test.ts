@@ -152,7 +152,7 @@ describe("fromNow", () => {
   });
 
   it("supports natural relative words in English", () => {
-    expect(fromNow(new Date("2026-03-31T00:00:00Z"), { numeric: "auto" })).toBe(
+    expect(fromNow(new Date("2026-03-31T00:00:00"), { numeric: "auto" })).toBe(
       "today"
     );
     expect(fromNow(new Date(NOW - 86_400_000), { numeric: "auto" })).toBe(
@@ -165,7 +165,7 @@ describe("fromNow", () => {
 
   it("supports natural relative words in Bangla", () => {
     expect(
-      fromNow(new Date("2026-03-31T00:00:00Z"), {
+      fromNow(new Date("2026-03-31T00:00:00"), {
         locale: "bn-BD",
         numeric: "auto"
       })

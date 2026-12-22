@@ -27,6 +27,9 @@ import {
 } from "./constants";
 import { toDate } from "./utils";
 
+const PATTERN_TOKENS =
+  /dddd|ddd|MMMM|MMM|MM|M|DD|D|YYYY|YY|HH|H|hh|h|mm|m|ss|s|A|a/g;
+
 function banglaDayOrdinal(day: number): string {
   const digits = toBanglaDigits(day);
 
@@ -131,7 +134,7 @@ function getMeridiem(
   return lowercase ? meridiem.toLowerCase() : meridiem;
 }
 
-function formatExpandedYear(year: number): string {
+export function formatExpandedYear(year: number): string {
   if (year >= 0 && year <= 9_999) {
     return String(year).padStart(4, "0");
   }
@@ -158,9 +161,9 @@ function normalizeStandardOptions(
 ): DateFormatOptions {
   if (options?.preset === "dateTime") {
     return {
-      hour: "2-digit",
-      minute: "2-digit",
-      ...options
+      ...options,
+      hour: options.hour ?? "2-digit",
+      minute: options.minute ?? "2-digit"
     };
   }
 
@@ -298,6 +301,12 @@ function formatDateCore(input: DateInput, options?: DateFormatOptions): string {
   return isBn ? toBanglaDigits(formatted) : formatted;
 }
 
+function formatPatternYear(year: number, locale: "en-BD" | "bn-BD"): string {
+  const formatted =
+    year >= 0 ? String(year).padStart(4, "0") : formatExpandedYear(year);
+  return locale === "bn-BD" ? toBanglaDigits(formatted) : formatted;
+}
+
 function formatPatternCore(
   input: DateInput,
   template: string,
@@ -306,49 +315,64 @@ function formatPatternCore(
   const date = toDate(input);
   const isBn = locale === "bn-BD";
 
-  const day = date.getDate();
-  const monthIndex = date.getMonth();
-  const year = date.getFullYear();
+  const numeric = (value: number): string =>
+    formatPatternNumericValue(value, locale, "numeric");
+  const padded = (value: number): string =>
+    formatPatternNumericValue(value, locale, "2-digit");
 
-  const monthsLong = isBn ? BANGLA_MONTHS_FULL : ENGLISH_MONTHS_FULL;
-  const monthsShort = isBn ? BANGLA_MONTHS_SHORT : ENGLISH_MONTHS_SHORT;
-  const weekdaysLong = isBn ? BANGLA_WEEKDAYS_FULL : ENGLISH_WEEKDAYS_FULL;
-  const weekdaysShort = isBn ? BANGLA_WEEKDAYS_SHORT : ENGLISH_WEEKDAYS_SHORT;
-  const hours24 = date.getHours();
-  const hours12 = hours24 % 12 || 12;
-
-  const tokens: Record<string, string> = {
-    dddd: weekdaysLong[date.getDay()]!,
-    ddd: weekdaysShort[date.getDay()]!,
-    MMMM: monthsLong[monthIndex]!,
-    MMM: monthsShort[monthIndex]!,
-    MM: formatPatternNumericValue(monthIndex + 1, locale, "2-digit"),
-    M: formatPatternNumericValue(monthIndex + 1, locale, "numeric"),
-    DD: formatPatternNumericValue(day, locale, "2-digit"),
-    D: formatPatternNumericValue(day, locale, "numeric"),
-    HH: formatPatternNumericValue(hours24, locale, "2-digit"),
-    H: formatPatternNumericValue(hours24, locale, "numeric"),
-    hh: formatPatternNumericValue(hours12, locale, "2-digit"),
-    h: formatPatternNumericValue(hours12, locale, "numeric"),
-    mm: formatPatternNumericValue(date.getMinutes(), locale, "2-digit"),
-    m: formatPatternNumericValue(date.getMinutes(), locale, "numeric"),
-    ss: formatPatternNumericValue(date.getSeconds(), locale, "2-digit"),
-    s: formatPatternNumericValue(date.getSeconds(), locale, "numeric"),
-    A: getMeridiem(hours24, locale, false),
-    a: getMeridiem(hours24, locale, true),
-    YYYY: formatPatternNumericValue(year, locale, "numeric"),
-    YY: formatPatternNumericValue(
-      Number(String(year).slice(-2)),
-      locale,
-      "2-digit"
-    )
+  const resolveToken = (token: string): string => {
+    switch (token) {
+      case "dddd":
+        return (isBn ? BANGLA_WEEKDAYS_FULL : ENGLISH_WEEKDAYS_FULL)[
+          date.getDay()
+        ]!;
+      case "ddd":
+        return (isBn ? BANGLA_WEEKDAYS_SHORT : ENGLISH_WEEKDAYS_SHORT)[
+          date.getDay()
+        ]!;
+      case "MMMM":
+        return (isBn ? BANGLA_MONTHS_FULL : ENGLISH_MONTHS_FULL)[
+          date.getMonth()
+        ]!;
+      case "MMM":
+        return (isBn ? BANGLA_MONTHS_SHORT : ENGLISH_MONTHS_SHORT)[
+          date.getMonth()
+        ]!;
+      case "MM":
+        return padded(date.getMonth() + 1);
+      case "M":
+        return numeric(date.getMonth() + 1);
+      case "DD":
+        return padded(date.getDate());
+      case "D":
+        return numeric(date.getDate());
+      case "YYYY":
+        return formatPatternYear(date.getFullYear(), locale);
+      case "YY":
+        return padded(Math.abs(date.getFullYear()) % 100);
+      case "HH":
+        return padded(date.getHours());
+      case "H":
+        return numeric(date.getHours());
+      case "hh":
+        return padded(date.getHours() % 12 || 12);
+      case "h":
+        return numeric(date.getHours() % 12 || 12);
+      case "mm":
+        return padded(date.getMinutes());
+      case "m":
+        return numeric(date.getMinutes());
+      case "ss":
+        return padded(date.getSeconds());
+      case "s":
+        return numeric(date.getSeconds());
+      default:
+        return getMeridiem(date.getHours(), locale, token === "a");
+    }
   };
 
-  const pattern =
-    /dddd|ddd|MMMM|MMM|MM|M|DD|D|YYYY|YY|HH|H|hh|h|mm|m|ss|s|A|a/g;
-
   const replaceTokens = (segment: string): string =>
-    segment.replace(pattern, (match) => tokens[match]!);
+    segment.replace(PATTERN_TOKENS, resolveToken);
 
   let formatted = "";
   let cursor = 0;
@@ -389,8 +413,8 @@ function inferModeFromOptions(
   const record = options as Record<string, unknown>;
 
   if (
-    "digits" in record ||
-    "monthFormat" in record ||
+    record.digits !== undefined ||
+    record.monthFormat !== undefined ||
     record.month === "en" ||
     record.month === "bn" ||
     record.year === "en" ||
@@ -401,21 +425,21 @@ function inferModeFromOptions(
     return "hybrid";
   }
 
-  if ("timeZone" in record || "hijriSystem" in record) {
+  if (record.timeZone !== undefined || record.hijriSystem !== undefined) {
     return "hijri";
   }
 
-  if ("format" in record || "variant" in record) {
+  if (record.format !== undefined || record.variant !== undefined) {
     return "bangla";
   }
 
   if (
-    "weekday" in record ||
-    "hour" in record ||
-    "minute" in record ||
-    "second" in record ||
-    "hour12" in record ||
-    "preset" in record ||
+    record.weekday !== undefined ||
+    record.hour !== undefined ||
+    record.minute !== undefined ||
+    record.second !== undefined ||
+    record.hour12 !== undefined ||
+    record.preset !== undefined ||
     record.month === "short" ||
     record.month === "long" ||
     record.year === "numeric" ||
@@ -450,6 +474,10 @@ export function format(
       throw new TypeError(
         "Do not pass `mode` when `pattern` is provided. `pattern` formatting does not use mode."
       );
+    }
+
+    if (typeof options.pattern !== "string") {
+      throw new TypeError("format() expects `pattern` to be a string");
     }
 
     const locale = options.locale ?? defaults.locale;

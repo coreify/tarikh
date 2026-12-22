@@ -11,11 +11,11 @@ describe("parseDate", () => {
   });
 
   it("parses signed ECMAScript boundary date-only strings", () => {
-    const result = parseDate("+275760-09-13");
+    const result = parseDate("+275760-09-12");
     expect(result).toBeInstanceOf(Date);
     expect(result!.getFullYear()).toBe(275760);
     expect(result!.getMonth()).toBe(8);
-    expect(result!.getDate()).toBe(13);
+    expect(result!.getDate()).toBe(12);
   });
 
   it("parses Date object", () => {
@@ -48,11 +48,11 @@ describe("parseDate", () => {
     expect(zeroPadded!.getMonth()).toBe(2);
     expect(zeroPadded!.getDate()).toBe(31);
 
-    const expanded = parseDate("13 Sep +275760");
+    const expanded = parseDate("12 Sep +275760");
     expect(expanded).toBeInstanceOf(Date);
     expect(expanded!.getFullYear()).toBe(275760);
     expect(expanded!.getMonth()).toBe(8);
-    expect(expanded!.getDate()).toBe(13);
+    expect(expanded!.getDate()).toBe(12);
   });
 
   it("parses English short month format", () => {

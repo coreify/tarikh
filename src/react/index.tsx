@@ -4,10 +4,10 @@ import type {
   RefAttributes
 } from "react";
 import { createElement, forwardRef } from "react";
-import { format as formatDate } from "../core/format";
-import { parseDate } from "../core/parse";
+import { format as formatDate, formatExpandedYear } from "../core/format";
 import { fromNow } from "../core/relative";
-import { toDate } from "../core/utils";
+import { isDateOnlyInput, toDate } from "../core/utils";
+import type { DateInput } from "../types";
 import type {
   BanglaDateProps,
   HijriDateProps,
@@ -15,32 +15,14 @@ import type {
   TarikhProps
 } from "../types/react";
 
-function localDateOnlyString(date: Date): string {
-  const year = String(date.getFullYear());
+function dateTimeAttribute(value: DateInput): string {
+  const date = toDate(value);
+  if (!isDateOnlyInput(value)) return date.toISOString();
+
+  const year = formatExpandedYear(date.getFullYear());
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
-}
-
-function hasTimeComponent(input: string): boolean {
-  return /(?:T|\s)\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/i.test(
-    input.trim()
-  );
-}
-
-function isDateOnlyInput(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    !hasTimeComponent(value) &&
-    parseDate(value) !== null
-  );
-}
-
-function dateTimeAttribute(value: unknown, date: Date): string {
-  if (isDateOnlyInput(value)) {
-    return localDateOnlyString(date);
-  }
-  return date.toISOString();
 }
 
 export type {
@@ -77,7 +59,6 @@ export const Tarikh = forwardRef<HTMLTimeElement, TarikhProps>(function Tarikh(
   },
   ref
 ): ReactElement {
-  const date = toDate(value);
   const formatOptions = {
     ...(locale !== undefined && { locale }),
     ...(preset !== undefined && { preset }),
@@ -90,11 +71,11 @@ export const Tarikh = forwardRef<HTMLTimeElement, TarikhProps>(function Tarikh(
     ...(second !== undefined && { second }),
     ...(hour12 !== undefined && { hour12 })
   };
-  const formatted = formatDate(date, {
+  const formatted = formatDate(value, {
     mode: "standard",
     ...formatOptions
   });
-  const dateTime = dateTimeAttribute(value, date);
+  const dateTime = dateTimeAttribute(value);
   const ariaLabel = srLabel ?? ariaLabelProp ?? formatted;
 
   return createElement(
@@ -121,7 +102,6 @@ const RelativeTimeComponent = forwardRef<HTMLTimeElement, RelativeTimeProps>(
     },
     ref
   ): ReactElement {
-    const date = toDate(value);
     const relativeTimeOptions = {
       ...(locale !== undefined && { locale }),
       ...(numeric !== undefined && { numeric }),
@@ -130,12 +110,12 @@ const RelativeTimeComponent = forwardRef<HTMLTimeElement, RelativeTimeProps>(
       ...(threshold !== undefined && { threshold })
     };
     const formatted = fromNow(
-      date,
+      value,
       Object.keys(relativeTimeOptions).length > 0
         ? relativeTimeOptions
         : undefined
     );
-    const dateTime = dateTimeAttribute(value, date);
+    const dateTime = dateTimeAttribute(value);
     const ariaLabel = srLabel ?? ariaLabelProp ?? formatted;
 
     return createElement(
@@ -161,17 +141,16 @@ const BanglaDateComponent = forwardRef<HTMLTimeElement, BanglaDateProps>(
     },
     ref
   ): ReactElement {
-    const date = toDate(value);
     const calendarFormatOptions = {
       ...(locale !== undefined && { locale }),
       ...(format !== undefined && { format }),
       ...(variant !== undefined && { variant })
     };
-    const formatted = formatDate(date, {
+    const formatted = formatDate(value, {
       mode: "bangla",
       ...calendarFormatOptions
     });
-    const dateTime = dateTimeAttribute(value, date);
+    const dateTime = dateTimeAttribute(value);
     const ariaLabel = srLabel ?? ariaLabelProp ?? formatted;
 
     return createElement(
@@ -197,17 +176,16 @@ const HijriDateComponent = forwardRef<HTMLTimeElement, HijriDateProps>(
     },
     ref
   ): ReactElement {
-    const date = toDate(value);
     const calendarFormatOptions = {
       ...(locale !== undefined && { locale }),
       ...(timeZone !== undefined && { timeZone }),
       ...(hijriSystem !== undefined && { hijriSystem })
     };
-    const formatted = formatDate(date, {
+    const formatted = formatDate(value, {
       mode: "hijri",
       ...calendarFormatOptions
     });
-    const dateTime = dateTimeAttribute(value, date);
+    const dateTime = dateTimeAttribute(value);
     const ariaLabel = srLabel ?? ariaLabelProp ?? formatted;
 
     return createElement(

@@ -5,6 +5,12 @@ import type {
   Locale
 } from "../types";
 import {
+  createLocalDate,
+  dayNumber,
+  isLeapYear,
+  localDayNumber
+} from "./civil";
+import {
   BANGLA_CALENDAR_MONTHS,
   BANGLA_CALENDAR_MONTHS_EN,
   BANGLA_CALENDAR_MONTH_DAYS,
@@ -14,27 +20,24 @@ import {
 import { toBanglaDigits } from "./digits";
 import { assertDateRange, toDate } from "./utils";
 
-function isGregorianLeapYear(year: number): boolean {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-}
-
-function isBanglaLeapYear(banglaYear: number): boolean {
-  return isGregorianLeapYear(banglaYear + 594);
-}
+const REVISED_CALENDAR_FIRST_YEAR = 1426;
+const PRE_REVISION_MONTH_DAYS = [
+  31, 31, 31, 31, 31, 30, 30, 30, 30, 30, 30, 30
+] as const;
+const FALGUN_INDEX = 10;
+const GREGORIAN_YEAR_OFFSET = 593;
 
 function getMonthDays(banglaYear: number): number[] {
-  const days = [...BANGLA_CALENDAR_MONTH_DAYS];
-  if (isBanglaLeapYear(banglaYear)) {
-    days[10] = 31;
-  }
-  return days;
-}
+  const days: number[] =
+    banglaYear >= REVISED_CALENDAR_FIRST_YEAR
+      ? [...BANGLA_CALENDAR_MONTH_DAYS]
+      : [...PRE_REVISION_MONTH_DAYS];
 
-function daysBetween(a: Date, b: Date): number {
-  const msPerDay = 86_400_000;
-  const utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
-  const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
-  return Math.floor((utcB - utcA) / msPerDay);
+  if (isLeapYear(banglaYear + GREGORIAN_YEAR_OFFSET + 1)) {
+    days[FALGUN_INDEX]! += 1;
+  }
+
+  return days;
 }
 
 function validateBanglaCalendarDate(
@@ -73,36 +76,23 @@ export function toBanglaCalendar<
 ): BanglaCalendarResult<TLocale> {
   const locale = options?.locale ?? "en-BD";
   const date = toDate(input);
-  const gYear = date.getFullYear();
-  const gMonth = date.getMonth();
-  const gDay = date.getDate();
-
-  const boishakhThisYear = new Date(
-    gYear,
+  const gregorianYear = date.getFullYear();
+  const today = localDayNumber(date);
+  const newYearThisYear = dayNumber(
+    gregorianYear,
     BOISHAKH_START_MONTH,
     BOISHAKH_START_DAY
   );
-  const isBeforeBoishakh =
-    gMonth < BOISHAKH_START_MONTH ||
-    (gMonth === BOISHAKH_START_MONTH && gDay < BOISHAKH_START_DAY);
-
-  const banglaYear = isBeforeBoishakh ? gYear - 594 : gYear - 593;
-  const boishakhStart = isBeforeBoishakh
-    ? new Date(gYear - 1, BOISHAKH_START_MONTH, BOISHAKH_START_DAY)
-    : boishakhThisYear;
-
-  const dayOfYear = daysBetween(boishakhStart, date) + 1;
+  const startYear = today < newYearThisYear ? gregorianYear - 1 : gregorianYear;
+  const banglaYear = startYear - GREGORIAN_YEAR_OFFSET;
   const monthDays = getMonthDays(banglaYear);
 
-  let remaining = dayOfYear;
+  let remaining =
+    today - dayNumber(startYear, BOISHAKH_START_MONTH, BOISHAKH_START_DAY) + 1;
   let monthIndex = 0;
-  for (let i = 0; i < monthDays.length; i++) {
-    const mDays = monthDays[i]!;
-    if (remaining <= mDays) {
-      monthIndex = i;
-      break;
-    }
-    remaining -= mDays;
+  while (remaining > monthDays[monthIndex]!) {
+    remaining -= monthDays[monthIndex]!;
+    monthIndex += 1;
   }
 
   const monthIndexValue = monthIndex + 1;
@@ -130,27 +120,18 @@ export function fromBanglaCalendar(
   year: number
 ): Date {
   const monthDays = validateBanglaCalendarDate(day, monthIndex, year);
-  const gStartYear = year + 593;
-  const boishakhStart = new Date(
-    gStartYear,
+  const daysBeforeMonth = monthDays
+    .slice(0, monthIndex - 1)
+    .reduce((total, length) => total + length, 0);
+  const result = createLocalDate(
+    year + GREGORIAN_YEAR_OFFSET,
     BOISHAKH_START_MONTH,
-    BOISHAKH_START_DAY
+    BOISHAKH_START_DAY + daysBeforeMonth + day - 1
   );
 
-  let totalDays = day - 1;
-  for (let i = 0; i < monthIndex - 1; i++) {
-    totalDays += monthDays[i]!;
-  }
-
-  const result = new Date(boishakhStart);
-  result.setDate(result.getDate() + totalDays);
   return assertDateRange(
     result,
-    {
-      day,
-      monthIndex,
-      year
-    },
+    `day ${day}, month ${monthIndex}, year ${year}`,
     "fromBanglaCalendar()"
   );
 }

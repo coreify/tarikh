@@ -6,9 +6,10 @@ import type {
   Locale
 } from "../types";
 import { HIJRI_TIME_ZONES } from "../types";
+import { createUtcDate } from "./civil";
 import { getDefaults } from "./defaults";
 import { toBanglaDigits, toEnglishDigits } from "./digits";
-import { toDate } from "./utils";
+import { isDateOnlyInput, toDate } from "./utils";
 
 function hijriLocale(
   locale: "en-BD" | "bn-BD",
@@ -52,37 +53,43 @@ function getPart(
   return part.value;
 }
 
-function formatHijriParts(
-  date: Date,
-  locale: "en-BD" | "bn-BD",
+interface HijriFormatters {
+  numeric: Intl.DateTimeFormat;
+  named: Intl.DateTimeFormat;
+}
+
+const formatterCache = new Map<string, HijriFormatters>();
+
+function getFormatters(
+  locale: Locale,
   timeZone: string,
   hijriSystem: HijriCalendarSystem
-): {
-  day: string;
-  month: string;
-  monthIndex: number;
-  year: string;
-} {
+): HijriFormatters {
   const intlLocale = hijriLocale(locale, hijriSystem);
-  const numericParts = new Intl.DateTimeFormat(intlLocale, {
-    day: "numeric",
-    month: "numeric",
-    year: "numeric",
-    timeZone
-  }).formatToParts(date);
-  const monthParts = new Intl.DateTimeFormat(intlLocale, {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone
-  }).formatToParts(date);
+  const key = `${intlLocale}|${timeZone}`;
+  const cached = formatterCache.get(key);
+  if (cached !== undefined) return cached;
 
-  const day = getPart(numericParts, "day");
-  const month = getPart(monthParts, "month");
-  const monthIndex = Number(toEnglishDigits(getPart(numericParts, "month")));
-  const year = getPart(numericParts, "year");
+  const formatters = {
+    numeric: new Intl.DateTimeFormat(intlLocale, {
+      day: "numeric",
+      month: "numeric",
+      year: "numeric",
+      timeZone
+    }),
+    named: new Intl.DateTimeFormat(intlLocale, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone
+    })
+  };
+  formatterCache.set(key, formatters);
+  return formatters;
+}
 
-  return { day, month, monthIndex, year };
+function calendarDayInstant(date: Date): Date {
+  return createUtcDate(date.getFullYear(), date.getMonth(), date.getDate(), 12);
 }
 
 export function toHijriCalendar<TLocale extends Locale | undefined = undefined>(
@@ -90,27 +97,39 @@ export function toHijriCalendar<TLocale extends Locale | undefined = undefined>(
   options?: HijriCalendarOptions<TLocale>
 ): HijriCalendarResult<TLocale> {
   const defaults = getDefaults();
-  const locale = options?.locale ?? "en-BD";
+  const locale: Locale = options?.locale === "bn-BD" ? "bn-BD" : "en-BD";
   const timeZone = options?.timeZone ?? defaults.timeZone;
   const hijriSystem = options?.hijriSystem ?? defaults.hijriSystem;
   assertHijriTimeZone(timeZone);
   assertHijriSystem(hijriSystem);
+
   const date = toDate(input);
-  const parts = formatHijriParts(date, locale, timeZone, hijriSystem);
+  const isCalendarDay = isDateOnlyInput(input);
+  const formatters = getFormatters(
+    locale,
+    isCalendarDay ? "UTC" : timeZone,
+    hijriSystem
+  );
+  const instant = isCalendarDay ? calendarDayInstant(date) : date;
+  const numericParts = formatters.numeric.formatToParts(instant);
+  const month = getPart(formatters.named.formatToParts(instant), "month");
+  const day = toEnglishDigits(getPart(numericParts, "day"));
+  const year = toEnglishDigits(getPart(numericParts, "year"));
+  const monthIndex = Number(toEnglishDigits(getPart(numericParts, "month")));
 
   if (locale === "bn-BD") {
     return {
-      day: toBanglaDigits(parts.day),
-      month: parts.month,
-      monthIndex: parts.monthIndex,
-      year: toBanglaDigits(parts.year)
+      day: toBanglaDigits(day),
+      month,
+      monthIndex,
+      year: toBanglaDigits(year)
     } as HijriCalendarResult<TLocale>;
   }
 
   return {
-    day: Number(toEnglishDigits(parts.day)),
-    month: parts.month,
-    monthIndex: parts.monthIndex,
-    year: Number(toEnglishDigits(parts.year))
+    day: Number(day),
+    month,
+    monthIndex,
+    year: Number(year)
   } as HijriCalendarResult<TLocale>;
 }

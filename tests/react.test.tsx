@@ -122,7 +122,7 @@ describe("Tarikh", () => {
       );
       const hijriHtml = renderToStaticMarkup(
         createElement(Tarikh.Hijri, {
-          value: new Date(2026, 2, 31),
+          value: "2026-03-31",
           locale: "bn-BD"
         })
       );
@@ -204,7 +204,7 @@ describe("Tarikh.Relative", () => {
   it("supports natural relative wording", () => {
     const html = renderToStaticMarkup(
       createElement(Tarikh.Relative, {
-        value: new Date("2026-03-31T00:00:00Z"),
+        value: new Date("2026-03-31T00:00:00"),
         numeric: "auto"
       })
     );
@@ -214,7 +214,7 @@ describe("Tarikh.Relative", () => {
   it("renders Hijri compound component in English", () => {
     const html = renderToStaticMarkup(
       createElement(Tarikh.Hijri, {
-        value: new Date(2026, 2, 31)
+        value: "2026-03-31"
       })
     );
     expect(html).toContain("12th Shawwal 1447 AH");

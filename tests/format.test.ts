@@ -361,15 +361,15 @@ describe("format (pattern and mode)", () => {
   });
 
   it("uses ই for Hijri bn-BD days beyond 2", () => {
-    expect(
-      format(new Date(2026, 0, 22), { mode: "hijri", locale: "bn-BD" })
-    ).toMatch(/^৩ই /);
-    expect(
-      format(new Date(2026, 0, 23), { mode: "hijri", locale: "bn-BD" })
-    ).toMatch(/^৪ই /);
-    expect(
-      format(new Date(2026, 0, 24), { mode: "hijri", locale: "bn-BD" })
-    ).toMatch(/^৫ই /);
+    expect(format("2026-01-22", { mode: "hijri", locale: "bn-BD" })).toMatch(
+      /^৩ই /
+    );
+    expect(format("2026-01-23", { mode: "hijri", locale: "bn-BD" })).toMatch(
+      /^৪ই /
+    );
+    expect(format("2026-01-24", { mode: "hijri", locale: "bn-BD" })).toMatch(
+      /^৫ই /
+    );
   });
 
   it("keeps Hijri output stable on Gregorian boundary dates", () => {
